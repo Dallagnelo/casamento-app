@@ -44,3 +44,15 @@ export function primeiroNome(nome: string) {
 }
 
 export const STATUS_TXT = { contratado: "Contratado", orcando: "Orçando", falta: "Falta" } as const;
+
+export const PERIODOS = [12, 9, 6, 3, 1, 0];
+
+/** Período do checklist em que o casal está agora (12, 9, 6, 3, 1 ou 0 meses antes). */
+export function mesesAte(iso: string) {
+  const faltam = Math.max(0, Math.ceil(diasAte(iso) / 30));
+  return PERIODOS.find((m) => m <= faltam) ?? 0;
+}
+
+export function situacaoTarefa(mesesAntes: number, periodo: number): "atrasada" | "agora" | "depois" {
+  return mesesAntes > periodo ? "atrasada" : mesesAntes === periodo ? "agora" : "depois";
+}

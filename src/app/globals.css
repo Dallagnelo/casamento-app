@@ -107,3 +107,36 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .abas a[aria-current="page"] { color: var(--bordo); font-weight: 700; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Início */
+.sobre { font-family: var(--font-display), serif; font-size: 24px; line-height: 1.1; color: var(--bordo); margin: 0 0 18px; }
+.contagem { font-size: 22px; font-weight: 500; line-height: 1.1; margin: 0; color: var(--tinta); }
+.contagem b { display: block; font-size: 64px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--bordo); font-variant-numeric: tabular-nums; }
+.contagem:has(b) { display: flex; flex-direction: column; }
+.bloco { margin-top: 34px; display: flex; flex-direction: column; }
+.bloco > .secao, .cabeca .secao { margin: 0 0 4px; }
+.cabeca { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.aviso { font-size: 13px; font-weight: 700; color: var(--ferrugem); }
+.alerta { color: var(--ferrugem) !important; }
+.vazio-curto { color: var(--cinza); margin: 8px 0 0; padding: 12px 0; border-bottom: 1px solid var(--fio); }
+.mais-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; text-decoration: none; color: var(--bordo); align-self: flex-start; margin-top: 4px; }
+a.linha { color: inherit; text-decoration: none; }
+.linha .seta { color: var(--cinza); }
+.marca-pag { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: var(--anil); background: var(--etiqueta); }
+.resumo { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--fio); border-bottom: 1px solid var(--fio); }
+.resumo li + li { border-left: 1px solid var(--fio); }
+.resumo a { display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; color: inherit; text-decoration: none; min-height: 88px; }
+.resumo li:first-child a { padding-left: 0; }
+.resumo .numero { font-size: 19px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.resumo .numero small { font-size: 13px; font-weight: 600; color: var(--cinza); }
+.resumo .detalhe { line-height: 1.3; }
+
+/* Tarefas */
+.mes-titulo { display: flex; align-items: center; gap: 10px; }
+.mes-titulo h2 { font-size: 17px; font-weight: 700; margin: 0; line-height: 1.3; }
+.mes summary { gap: 2px; padding-bottom: 4px; min-height: 44px; }
+.mes summary .detalhe { font-size: 14px; }
+.selo { font-size: 12px; font-weight: 700; color: #fff; background: var(--bordo); padding: 2px 8px; }
+.mes .ponto { margin-top: 5px; }
+.mes .ponto.atraso { box-shadow: inset 0 0 0 3px var(--ferrugem); }
+.mes details:not([open]) { padding-bottom: 14px; }
