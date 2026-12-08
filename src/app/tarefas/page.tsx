@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { atualizar, novoId, useEstado } from "@/lib/store";
 import { Carregando, Check } from "@/components/ui";
-import { diasAte, primeiroNome, rotuloMeses } from "@/lib/format";
-
-const MESES = [12, 9, 6, 3, 1, 0];
+import { PERIODOS as MESES, mesesAte, primeiroNome, rotuloMeses, situacaoTarefa } from "@/lib/format";
 
 export default function Tarefas() {
   const e = useEstado();
@@ -16,8 +14,7 @@ export default function Tarefas() {
   if (!e) return <Carregando />;
 
   const feitas = e.tarefas.filter((t) => t.feita).length;
-  const faltam = e.casamento ? Math.max(0, Math.ceil(diasAte(e.casamento.data) / 30)) : 12;
-  const atual = MESES.find((m) => m <= faltam) ?? 0;
+  const atual = e.casamento ? mesesAte(e.casamento.data) : 12;
   const n1 = e.casamento ? primeiroNome(e.casamento.nome1) : "Pessoa 1";
   const n2 = e.casamento ? primeiroNome(e.casamento.nome2) : "Pessoa 2";
 
@@ -26,7 +23,7 @@ export default function Tarefas() {
 
   return (
     <main className="tela">
-      <h1 className="titulo">Checklist</h1>
+      <h1 className="titulo">Tarefas</h1>
       <p className="sub">{feitas} de {e.tarefas.length} tarefas feitas</p>
 
       <div className="linha-tempo">
@@ -34,14 +31,20 @@ export default function Tarefas() {
           const lista = e.tarefas.filter((t) => t.mesesAntes === m);
           const ok = lista.filter((t) => t.feita).length;
           const completo = lista.length > 0 && ok === lista.length;
-          const ponto = completo ? "ponto ok" : m === atual ? "ponto agora" : "ponto";
+          const sit = situacaoTarefa(m, atual);
+          const atrasadas = sit === "atrasada" ? lista.length - ok : 0;
+          const ponto = completo ? "ponto ok" : atrasadas ? "ponto atraso" : m === atual ? "ponto agora" : "ponto";
+          const estado = !lista.length ? "Nenhuma tarefa" : completo ? "Tudo feito" : atrasadas ? `${atrasadas} ${atrasadas > 1 ? "atrasadas" : "atrasada"}` : sit === "depois" && ok === 0 ? `${lista.length} ${lista.length > 1 ? "tarefas" : "tarefa"}` : `${ok} de ${lista.length} feitas`;
           return (
-            <section key={m} className="mes">
+            <section key={m} className={`mes${m === atual ? " mes-agora" : ""}`}>
               <div className="eixo" aria-hidden="true"><span className={ponto} />{i < MESES.length - 1 && <span className="reta" />}</div>
               <details className="corpo" open={!completo && m >= atual}>
                 <summary>
-                  <h2 className="grupo">{rotuloMeses(m)}</h2>
-                  <span className="detalhe" style={{ fontSize: 14, marginTop: 4 }}>{completo ? `${ok} de ${lista.length} feitas` : lista.length ? `${ok} de ${lista.length} feitas` : "Nenhuma tarefa"}</span>
+                  <span className="mes-titulo">
+                    <h2>{rotuloMeses(m)}</h2>
+                    {m === atual && <span className="selo">agora</span>}
+                  </span>
+                  <span className={atrasadas ? "detalhe alerta" : "detalhe"}>{estado}</span>
                 </summary>
                 <ul className="lista">
                   {lista.map((t) => (
@@ -49,7 +52,7 @@ export default function Tarefas() {
                       <Check marcado={t.feita} rotulo={t.titulo} aoMudar={() => alternar(t.id)} />
                       <span className="texto">
                         <span className={t.feita ? "feita" : "forte"}>{t.titulo}</span>
-                        <span className="detalhe">{t.responsavel}</span>
+                        {t.responsavel !== "Os dois" && <span className="detalhe">{t.responsavel}</span>}
                       </span>
                       {t.id.split("-").length > 2 ? (
                         <button type="button" className="status" onClick={() => remover(t.id)} aria-label={`Remover ${t.titulo}`}>Remover</button>
@@ -85,7 +88,7 @@ export default function Tarefas() {
           </div>
         </form>
       ) : (
-        <button className="btn btn-sec" type="button" style={{ alignSelf: "flex-start" }} onClick={() => setNovo(true)}>Adicionar tarefa</button>
+        <button className="btn btn-sec" type="button" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={() => setNovo(true)}>Adicionar tarefa</button>
       )}
     </main>
   );

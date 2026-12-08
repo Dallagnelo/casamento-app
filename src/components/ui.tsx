@@ -36,6 +36,14 @@ export function Voltar({ href, children }: { href: string; children: ReactNode }
   );
 }
 
+export function Seta() {
+  return (
+    <svg className="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
 export function Carregando() {
   return <div className="tela" aria-busy="true" />;
 }

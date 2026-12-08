@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEstado } from "@/lib/store";
-import { Carregando } from "@/components/ui";
+import { atualizar, useEstado } from "@/lib/store";
+import { Carregando, Check, Seta } from "@/components/ui";
 import { FormCasamento } from "@/components/FormCasamento";
-import { dataLonga, diasAte, nomeMes, parseData, quandoFalta, reais, hoje } from "@/lib/format";
+import { dataLonga, diasAte, nomeMes, parseData, quandoFalta, reais, hoje, mesesAte, situacaoTarefa } from "@/lib/format";
 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
@@ -16,7 +16,7 @@ export default function Inicio() {
     return (
       <main className="tela">
         <h1 className="titulo">Nosso casamento</h1>
-        <p className="sub">Comecem contando o básico. Dá para mudar depois em Mais.</p>
+        <p className="sub">Três respostas e o app monta o checklist de vocês. Dá para mudar tudo depois.</p>
         <FormCasamento inicial={null} rotulo="Começar" />
       </main>
     );
@@ -29,71 +29,95 @@ export default function Inicio() {
   const nDias = new Date(dia.getFullYear(), dia.getMonth() + 1, 0).getDate();
   const h = hoje();
   const mesmoMes = h.getFullYear() === dia.getFullYear() && h.getMonth() === dia.getMonth();
+  const meses = mesesAte(c.data);
 
-  const frase = faltam > 1 ? `Faltam ${faltam} dias.` : faltam === 1 ? "É amanhã." : faltam === 0 ? "É hoje." : `Casados há ${-faltam} dias.`;
-
-  const mesesFaltando = Math.max(0, Math.ceil(faltam / 30));
-  const tarefas = e.tarefas
-    .filter((t) => !t.feita)
-    .sort((a, b) => b.mesesAntes - a.mesesAntes)
-    .slice(0, 3)
-    .map((t) => ({ id: t.id, t: t.titulo, d: t.mesesAntes >= mesesFaltando ? "agora" : `${t.mesesAntes} meses antes`, href: "/tarefas" }));
+  const pendentes = e.tarefas
+    .filter((t) => !t.feita && t.mesesAntes >= meses)
+    .sort((a, b) => b.mesesAntes - a.mesesAntes);
+  const atrasadas = pendentes.filter((t) => situacaoTarefa(t.mesesAntes, meses) === "atrasada").length;
   const pagamentos = e.pagamentos
     .filter((p) => !p.pago && diasAte(p.vencimento) <= 14)
-    .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
-    .map((p) => ({ id: p.id, t: `Pagar ${p.descricao.toLowerCase()}, ${e.fornecedores.find((f) => f.id === p.fornecedorId)?.nome ?? "fornecedor"}`, d: quandoFalta(p.vencimento), href: `/mais/fornecedores/${p.fornecedorId}` }));
-  const proximos = [...pagamentos, ...tarefas].slice(0, 4);
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 
   const pessoas = e.convidados.reduce((s, g) => s + g.pessoas, 0);
   const confirmadas = e.convidados.filter((g) => g.rsvp === "sim").reduce((s, g) => s + g.pessoas, 0);
   const pago = e.pagamentos.filter((p) => p.pago).reduce((s, p) => s + p.valor, 0);
+  const feitas = e.tarefas.filter((t) => t.feita).length;
+
+  const contagem =
+    faltam > 1 ? <><b>{faltam}</b> dias</> : faltam === 1 ? <>É amanhã</> : faltam === 0 ? <>É hoje</> : <>Casados há <b>{-faltam}</b> dias</>;
 
   return (
     <main className="tela">
-      <h1 className="nomes">{c.nome1} &amp; {c.nome2}</h1>
-      <p className="sub" style={{ textTransform: "none" }}>{dataLonga(dia).replace(/^./, (x) => x.toUpperCase())}</p>
+      <p className="sobre">{c.nome1} &amp; {c.nome2}</p>
+      <h1 className="contagem">{contagem}</h1>
+      <p className="sub">{faltam > 1 ? "para o casamento, " : ""}{dataLonga(dia)}</p>
 
-      <div style={{ marginTop: 22, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <span className="grupo" style={{ textTransform: "capitalize" }}>{nomeMes(dia)}</span>
-        <span className="detalhe">{dia.getFullYear()}</span>
-      </div>
-      <div className="cal" aria-label={`Calendário de ${nomeMes(dia)}, dia ${dia.getDate()} marcado`}>
-        {SEMANA.map((s, i) => <span key={i} className="sem" aria-hidden="true">{s}</span>)}
-        {Array.from({ length: primeiro }, (_, i) => <span key={`v${i}`} aria-hidden="true" />)}
-        {Array.from({ length: nDias }, (_, i) => {
-          const n = i + 1;
-          if (n === dia.getDate()) return <span key={n} className="dia"><b>{n}</b></span>;
-          const passado = mesmoMes && n < h.getDate();
-          return <span key={n} className={passado ? "passado" : undefined} aria-hidden="true">{n}</span>;
-        })}
-      </div>
+      <section className="bloco">
+        <div className="cabeca">
+          <h2 className="secao">Para fazer agora</h2>
+          {atrasadas > 0 && <span className="aviso">{atrasadas} {atrasadas > 1 ? "atrasadas" : "atrasada"}</span>}
+        </div>
+        {pagamentos.length === 0 && pendentes.length === 0 ? (
+          <p className="vazio-curto">Tudo em dia. A próxima leva de tarefas aparece aqui quando chegar a hora.</p>
+        ) : (
+          <ul className="lista">
+            {pagamentos.map((p) => {
+              const q = quandoFalta(p.vencimento);
+              return (
+                <li key={p.id}>
+                  <Link href={`/mais/fornecedores/${p.fornecedorId}`} className="linha linha-ic">
+                    <span className="marca-pag" aria-hidden="true">R$</span>
+                    <span className="texto">
+                      <span className="forte">Pagar {p.descricao.toLowerCase()} de {e.fornecedores.find((f) => f.id === p.fornecedorId)?.nome ?? "fornecedor"}</span>
+                      <span className={q.startsWith("venceu") ? "detalhe alerta" : "detalhe"}>{reais(p.valor)}, {q}</span>
+                    </span>
+                    <Seta />
+                  </Link>
+                </li>
+              );
+            })}
+            {pendentes.slice(0, Math.max(0, 4 - pagamentos.length)).map((t) => {
+              const s = situacaoTarefa(t.mesesAntes, meses);
+              return (
+                <li key={t.id} className="linha linha-ic" style={{ gridTemplateColumns: "auto minmax(0,1fr)" }}>
+                  <Check marcado={false} rotulo={`Marcar como feita: ${t.titulo}`} aoMudar={() => atualizar((st) => ({ ...st, tarefas: st.tarefas.map((x) => (x.id === t.id ? { ...x, feita: true } : x)) }))} />
+                  <span className="texto">
+                    <span className="forte">{t.titulo}</span>
+                    <span className={s === "atrasada" ? "detalhe alerta" : "detalhe"}>{s === "atrasada" ? "Atrasada" : "Para este período"}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Link href="/tarefas" className="mais-link">Ver todas as tarefas <Seta /></Link>
+      </section>
 
-      <p className="destaque" style={{ marginTop: 18 }}>{frase}</p>
-
-      <h2 className="secao">Próximos passos</h2>
-      {proximos.length === 0 ? (
-        <p className="detalhe">Nada pendente por agora.</p>
-      ) : (
-        <ul className="lista">
-          {proximos.map((p) => (
-            <li key={p.id} className="linha">
-              <Link href={p.href} style={{ color: "inherit", textDecoration: "none" }}>{p.t}</Link>
-              <span className="detalhe">{p.d}</span>
-            </li>
-          ))}
+      <section className="bloco">
+        <h2 className="secao">Resumo</h2>
+        <ul className="resumo">
+          <li><Link href="/tarefas"><span className="numero">{feitas}<small> de {e.tarefas.length}</small></span><span className="detalhe">tarefas feitas</span></Link></li>
+          <li><Link href="/convidados"><span className="numero">{pessoas ? <>{confirmadas}<small> de {pessoas}</small></> : "0"}</span><span className="detalhe">{pessoas ? "convidados confirmados" : "convidados na lista"}</span></Link></li>
+          <li><Link href="/orcamento"><span className="numero">{reais(pago)}</span><span className="detalhe">{c.orcamentoTotal ? `pagos de ${reais(c.orcamentoTotal)}` : "pagos até agora"}</span></Link></li>
         </ul>
-      )}
+      </section>
 
-      <div className="dupla" style={{ marginTop: 20 }}>
-        <Link href="/convidados" style={{ textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column" }}>
-          <span className="numero">{pessoas ? `${confirmadas} de ${pessoas}` : "Nenhum"}</span>
-          <span className="detalhe">{pessoas ? "convidados confirmados" : "convidado na lista ainda"}</span>
-        </Link>
-        <Link href="/orcamento" style={{ textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column" }}>
-          <span className="numero">{c.orcamentoTotal ? `${Math.round((pago / c.orcamentoTotal) * 100)}%` : reais(pago)}</span>
-          <span className="detalhe">{c.orcamentoTotal ? "do orçamento pago" : "pagos até agora"}</span>
-        </Link>
-      </div>
+      <section className="bloco">
+        <div className="cabeca">
+          <h2 className="secao" style={{ textTransform: "none" }}>{nomeMes(dia).replace(/^./, (x) => x.toUpperCase())} de {dia.getFullYear()}</h2>
+        </div>
+        <div className="cal" aria-label={`Calendário de ${nomeMes(dia)}, dia ${dia.getDate()} marcado`}>
+          {SEMANA.map((s, i) => <span key={i} className="sem" aria-hidden="true">{s}</span>)}
+          {Array.from({ length: primeiro }, (_, i) => <span key={`v${i}`} aria-hidden="true" />)}
+          {Array.from({ length: nDias }, (_, i) => {
+            const n = i + 1;
+            if (n === dia.getDate()) return <span key={n} className="dia"><b>{n}</b></span>;
+            const passado = mesmoMes && n < h.getDate();
+            return <span key={n} className={passado ? "passado" : undefined} aria-hidden="true">{n}</span>;
+          })}
+        </div>
+      </section>
     </main>
   );
 }
